@@ -32,7 +32,11 @@ jobs:
           # Ensure file exists
           touch "$HASH_FILE"
           # Append with newline if not present
-          grep -Fxq "$HASH" "$HASH_FILE" || printf "\n%s\n" "$HASH" >> "$HASH_FILE"
+          # Add new hashes at the top of the list
+          if ! grep -Fxq "$HASH" "$HASH_FILE"; then
+            { printf '%s\n' "$HASH"; cat "$HASH_FILE"; } > "$HASH_FILE.tmp"
+            mv "$HASH_FILE.tmp" "$HASH_FILE"
+          fi
 
       - name: Commit changes
         # Use a dedicated action to automatically commit and push changes.

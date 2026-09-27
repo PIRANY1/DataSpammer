@@ -104,7 +104,6 @@
 ::      Config Validation before Write
 ::      Add CI Check
 ::      Add Update Rollback
-::      Remove Debugtast
 
 :top
     @echo off
@@ -388,7 +387,6 @@
     if "%~1"=="update.script" title DataSpammer && call :update_script "%~2" && goto cancel
     if "%~1"=="remove" title DataSpammer && goto sys_delete_script
     if "%~1"=="debug" title DataSpammer && goto debuglog
-    if "%~1"=="debugtest" title DataSpammer && goto debugtest
     if "%~1"=="monitor" title DataSpammer && goto monitor 
     if "%~1"=="start" title DataSpammer && goto start_verified
     if "%~1"=="install" title DataSpammer && goto installer_main_window
@@ -799,7 +797,7 @@
     :: Create Event Log Entry
     EVENTCREATE /T INFORMATION /ID 100 /L APPLICATION /SO DataSpammer /D "Successfully started DataSpammer-%current_script_version% %errorlevel%" >nul
     :: Compare Hash
-    call :dataspammer_hash_check
+    call :hash_check
 
     title DataSpammer - Finishing Startup
 
@@ -3037,38 +3035,6 @@
     pause
     goto restart_script
 
-:debugtest
-    :: Pretty Useless At the Moment, verifys the top part of the Script. 
-    :: Start Debug Test
-    echo Running Debug Test...
-    set "starttime=%time%"
-    echo %time%
-    timeout 10
-    echo %time%
-    set "endtime=%time%"
-    
-
-    :: Calc time Diff in ms
-    call :TimeDiffInMs "%starttime%" "%endtime%"
-    echo Time difference: %timeDiffMs%ms
-
-    :: Check Win Version
-    call :win_version_check
-    echo %OSEdition%
-    echo Type: %OSType%
-    echo Version: %OSVersion%
-    echo Build: %OSBuild%
-    call :generate_random all 40
-    
-    call :version
-
-    %errormsg%
-    echo Errorlevel: %errorlevel%
-    echo Finished Testing...
-    echo Exiting
-    goto cancel
-
-
 :: --------------------------------------------------------------------------------------------------------------------------------------------------
 :: --------------------------------------------------------------------------------------------------------------------------------------------------
 :: --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -3269,7 +3235,7 @@
 :: Download the hash list from GitHub and compare it with the local script's hash to ensure integrity.
 :: If the Download fails, it will use the previously downloaded hash list if available. If the local script's hash does not match any in the list, it will warn the user and exit.
 
-:dataspammer_hash_check
+:hash_check
     call :log Hash_Check INFO
     if defined unsecure (
         call :color _Red "Unsecure Mode Detected, Skipping Hash Check" warning
@@ -3327,11 +3293,13 @@
 
         if /i "%%a"=="%current_script_hash%" (
             set "found=1"
+            goto hash_found
         ) else (
             set /a counter+=1
         )
     )
 
+    :hash_found
     if "%found%"=="1" (
         call :color _Green "The local script matches the remote version." okay
         move /Y "%hashlist%" "%TEMP%\dataspammer_hash.list.previous" >%destination%
@@ -3779,8 +3747,6 @@
     echo    update.script     Force Update the Script
     echo:
     echo    version     Show Version
-    echo:
-    echo    debugtest       Verify Functionality
     echo:
     echo    install       Start the Installer
     echo:
@@ -4345,7 +4311,7 @@
     )
 
 
-    call :dataspammer_hash_check
+    call :hash_check
     @title DataSpammer - Install
     %$Echo% "   ____        _        ____
     %$Echo% "  |  _ \  __ _| |_ __ _/ ___| _ __   __ _ _ __ ___  _ __ ___   ___ _ __
