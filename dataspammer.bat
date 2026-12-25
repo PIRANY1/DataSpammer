@@ -475,6 +475,9 @@
 
     :: Apply Color from Settings
     if defined color ( color %color% >nul ) else ( color 0F >nul )
+    
+    :: Dont Know why this works, probably rewrites errorlevel to 0 and thus fixes the loop that would occur otherwise
+    net session >nul 2>&1
 
     :: Elevate Script with sudo, gsudo or powershell
     if "%noelev%"=="1" (
